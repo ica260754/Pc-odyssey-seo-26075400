@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">P-City 대시보드</string>
+    <string name="desc">업무 대시보드를 실시간 배경화면으로 표시합니다</string>
+</resources>

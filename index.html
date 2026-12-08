@@ -409,8 +409,13 @@
       document.getElementById('pages').remove(); document.getElementById('dots').remove();
     } else {
       // 커버 화면: 세 페이지를 12초마다 번갈아 표시
-      var pg = document.querySelectorAll('.page'), dt = document.querySelectorAll('#dots i'), k = 0;
-      setInterval(function(){ pg[k].classList.remove('on'); dt[k].classList.remove('on'); k = (k + 1) % pg.length; pg[k].classList.add('on'); dt[k].classList.add('on'); }, 12000);
+      var pg = document.querySelectorAll('.page'), dt = document.querySelectorAll('#dots i'), k = 0, timer;
+      function next(){ pg[k].classList.remove('on'); dt[k].classList.remove('on'); k = (k + 1) % pg.length; pg[k].classList.add('on'); dt[k].classList.add('on'); }
+      function start(){ clearInterval(timer); timer = setInterval(next, 12000); }
+      // 홈 화면 빈 곳을 탭하면 다음 페이지로 (배경화면 앱이 호출)
+      window.onWallTap = function(){ next(); start(); };
+      document.addEventListener('click', window.onWallTap);
+      start();
     }
   })();
 </script>
