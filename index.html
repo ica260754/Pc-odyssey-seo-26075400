@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>업무 대시보드 (폴드8)</title>
-<meta name="tplver" content="26cff41009">
+<meta name="tplver" content="cdcbc7a023">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -379,7 +379,15 @@
   .tall .m .clock { grid-column: 1 / -1; }
   .tall .m .clock .time { font-size: 96px; }
   .tall .wcol { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-  .tall .wcol > :last-child { flex: 1 1 auto; }
+  .tall .m { align-items: start; }
+  .tall .m .sheet { padding: 20px 22px 16px; }
+  .tall .m .sheet h2 { margin: 26px 0 8px; font-size: 15px; }
+  .tall .m .sheet h2:first-of-type { margin-top: 0; }
+  .tall .m .ev { padding: 7px 0; }
+  .tall .m .todo { padding: 5px 6px; }
+  .tall .m .projwrap .proj, .tall .m .projwrap > div { padding: 6px 0; }
+  .tall .m .foot { margin-top: 18px; }
+  .tall .m .sheet .projwrap { margin-top: 26px; }
   .tall .m .next-main b { font-size: 34px; }
   .tall .m .bi { padding: 7px 0; font-size: 13.5px; }
   .tall .m .bi > div { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
