@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>업무 대시보드 (폴드8)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1D1D1F;
+    --ink-2: #6E6E73;
+    --ink-3: #86868B;
+    --indigo: #0071E3;
+    --coral: #FF3B30;
+    --mint: #34C759;
+    --peri: #DCE7F8;
+    --peach: #FFFFFF;
+    --lilac: #E8E8ED;
+    --sea: #E3EBF6;
+    --kr: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Apple SD Gothic Neo", "Inter", "Pretendard Variable", sans-serif;
+    --disp: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Apple SD Gothic Neo", "Inter", "Pretendard Variable", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  body { font-family: var(--kr); color: var(--ink); -webkit-font-smoothing: antialiased; background: #F5F5F7; }
+
+  /* ---------- 컬러 필드 ---------- */
+  .field { position: fixed; inset: -10%; filter: blur(90px); opacity: .9; }
+  .blob { position: absolute; border-radius: 50%; }
+  .b1 { width: 62vw; height: 62vw; left: -8vw; top: -18vw; background: var(--peri); animation: drift1 38s ease-in-out infinite alternate; }
+  .b2 { width: 48vw; height: 48vw; right: -6vw; top: 4vw; background: var(--peach); animation: drift2 44s ease-in-out infinite alternate; }
+  .b3 { width: 44vw; height: 44vw; left: 26vw; bottom: -22vw; background: var(--sea); animation: drift3 50s ease-in-out infinite alternate; }
+  .b4 { width: 30vw; height: 30vw; right: 18vw; bottom: -6vw; background: var(--lilac); animation: drift1 56s ease-in-out infinite alternate-reverse; }
+  @keyframes drift1 { to { transform: translate(8vw, 6vw) scale(1.08); } }
+  @keyframes drift2 { to { transform: translate(-10vw, 8vw) scale(.92); } }
+  @keyframes drift3 { to { transform: translate(6vw, -8vw) scale(1.1); } }
+  .grain { position: fixed; inset: 0; pointer-events: none; opacity: .08; mix-blend-mode: soft-light;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+  @media (prefers-reduced-motion: reduce) { .blob { animation: none; } }
+  /* 메뉴 막대 영역: 바탕화면 이미지와 같은 고정 띠, 아래로 갈수록 움직이는 배경과 섞임 */
+  .topband { position: fixed; left: 0; right: 0; top: 0; height: 150px; pointer-events: none;
+    background: linear-gradient(180deg, #F2F3F7 0px, #F2F3F7 44px, rgba(242,243,247,0) 150px); }
+
+  /* ---------- 글래스 시트 ---------- */
+  .sheet {
+    position: absolute; top: 44px; left: 44px; width: 430px; max-height: 1029px; overflow: hidden;
+    padding: 26px 28px 20px; border-radius: 32px;
+    background: rgba(255,255,255,0.72);
+    border: 1px solid rgba(0,0,0,0.04);
+    box-shadow: 0 4px 24px rgba(0,0,0,0.04), 0 24px 60px -24px rgba(0,0,0,0.12);
+    backdrop-filter: blur(28px) saturate(170%); -webkit-backdrop-filter: blur(28px) saturate(170%);
+  }
+  .today { display: flex; align-items: baseline; gap: 12px; }
+  .today .day { font-family: var(--disp); font-weight: 600; font-size: 48px; line-height: .9; letter-spacing: -0.03em; }
+  .today .wd { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+  .today .wd small { display: block; font-size: 13px; font-weight: 500; color: var(--ink-3); margin-top: 3px; }
+
+  .show { margin-top: 16px; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: #F5F5F7; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 0 rgba(52,199,89,0.5); animation: pulse 2.4s ease-out infinite; flex: 0 0 auto; }
+  .dot.off { background: var(--ink-3); animation: none; }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 9px rgba(52,199,89,0); } 100% { box-shadow: 0 0 0 0 rgba(52,199,89,0); } }
+  @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
+  .show b { font-weight: 650; font-size: 14.5px; }
+  .show span { font-size: 13px; color: var(--ink-2); }
+  .show em { margin-left: auto; font-style: normal; font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
+
+  h2 { display: flex; align-items: baseline; gap: 8px; margin: 16px 0 4px; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+  h2 small { font-family: var(--disp); font-size: 13px; font-weight: 600; color: var(--ink-3); }
+
+  .chip { flex: 0 0 auto; font-family: var(--disp); font-weight: 600; font-size: 12px; letter-spacing: -0.01em; padding: 4px 9px; border-radius: 999px; background: #F5F5F7; color: var(--ink-2); white-space: nowrap; }
+  .chip.soon { background: var(--coral); color: #fff; }
+  .chip.today { background: var(--indigo); color: #fff; }
+
+  .ev { display: grid; grid-template-columns: 46px 1fr auto; gap: 12px; align-items: center; padding: 6px 0; }
+  .ev + .ev { border-top: 1px solid #E8E8ED; }
+  .ev .date { font-family: var(--disp); font-weight: 600; font-size: 20px; letter-spacing: -0.02em; line-height: 1; }
+  .ev .date small { display: block; font-family: var(--kr); font-size: 11.5px; font-weight: 500; color: var(--ink-3); letter-spacing: 0; margin-top: 3px; }
+  .ev .t { font-size: 14px; font-weight: 550; line-height: 1.35; }
+  .ev .t small { display: block; font-size: 12px; font-weight: 450; color: var(--ink-3); margin-top: 2px; }
+
+  .todo { display: grid; grid-template-columns: 22px 1fr auto; gap: 12px; align-items: center; padding: 6px 6px; margin: 0 -6px; border-radius: 12px; cursor: pointer; }
+  .todo:focus-visible { outline: 2px solid var(--indigo); outline-offset: 1px; }
+  .check { width: 20px; height: 20px; border-radius: 50%; border: 1.6px solid var(--ink-3); display: grid; place-items: center; transition: background .2s, border-color .2s; }
+  .check svg { width: 12px; height: 12px; opacity: 0; transform: scale(.6); transition: opacity .2s, transform .25s cubic-bezier(.3,1.6,.5,1); }
+  .todo.done .check { background: var(--indigo); border-color: var(--indigo); }
+  .todo.done .check svg { opacity: 1; transform: scale(1); }
+  .todo .t { font-size: 14px; font-weight: 550; line-height: 1.35; transition: color .2s; }
+  .todo .t small { display: block; font-size: 12px; font-weight: 450; color: var(--ink-3); margin-top: 2px; }
+  .todo.done .t { color: var(--ink-3); text-decoration: line-through; text-decoration-color: rgba(0,0,0,0.25); }
+
+  .proj { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 5px 0; }
+  .proj .t { font-size: 14px; font-weight: 550; line-height: 1.35; }
+  .proj .t small { display: block; font-size: 12px; font-weight: 450; color: var(--ink-3); margin-top: 2px; }
+  .proj .chip { background: rgba(0,113,227,0.08); color: var(--indigo); }
+
+  .empty { font-size: 13px; color: var(--ink-3); padding: 6px 0; }
+  .foot { margin-top: 10px; font-size: 11.5px; color: var(--ink-3); }
+
+
+  /* ---------- 두 번째 열: 브리핑 + 진행 링 (왼쪽 시트와 상단 정렬, 간격 24px) ---------- */
+  .col2 { position: absolute; top: 44px; left: calc(44px + 430px + 24px); width: 400px; display: flex; flex-direction: column; gap: 24px; max-height: 1029px; }
+  /* ---------- 브리핑 패널 ---------- */
+  .brief {
+    padding: 26px 28px 20px; border-radius: 32px;
+    background: rgba(255,255,255,0.72);
+    border: 1px solid rgba(0,0,0,0.04);
+    box-shadow: 0 4px 24px rgba(0,0,0,0.04), 0 24px 60px -24px rgba(0,0,0,0.12);
+    backdrop-filter: blur(28px) saturate(170%); -webkit-backdrop-filter: blur(28px) saturate(170%);
+  }
+  .brief h3 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+  .brief .src { display: flex; align-items: baseline; gap: 8px; margin: 18px 0 6px; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+  .brief .src:first-of-type { margin-top: 14px; }
+  .brief .src small { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--ink-3); }
+  .bi { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: baseline; padding: 6px 0; font-size: 13.5px; font-weight: 500; line-height: 1.4; }
+  .bi + .bi { border-top: 1px solid #E8E8ED; }
+  .bi .tag { font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #F5F5F7; color: var(--ink-2); white-space: nowrap; }
+  .bi .tag.hot { background: rgba(255,59,48,0.10); color: var(--coral); }
+  .bi .tag.act { background: rgba(0,113,227,0.08); color: var(--indigo); }
+  .bi .tag.none { display: none; }
+  .bi.notag { grid-template-columns: 1fr; }
+
+
+  /* ---------- 진행 링 카드 ---------- */
+  .rings {
+    display: flex; align-items: center; gap: 26px; padding: 24px 28px; border-radius: 32px; flex: 0 0 auto;
+    background: rgba(255,255,255,0.72); border: 1px solid rgba(0,0,0,0.04);
+    box-shadow: 0 4px 24px rgba(0,0,0,0.04), 0 24px 60px -24px rgba(0,0,0,0.12);
+    backdrop-filter: blur(28px) saturate(170%); -webkit-backdrop-filter: blur(28px) saturate(170%);
+  }
+  .rings .dial { position: relative; width: 156px; height: 156px; flex: 0 0 auto; }
+  .rings svg { width: 156px; height: 156px; display: block; transform: rotate(-90deg); }
+  .rings .track { fill: none; stroke: rgba(0,0,0,0.06); }
+  .rings .arc { fill: none; stroke-linecap: round; transition: stroke-dashoffset 1.4s cubic-bezier(.2,.8,.2,1); }
+  .rings .r1 { stroke: #0071E3; }
+  .rings .r2 { stroke: #4DA3FF; }
+  .rings .r3 { stroke: #9CC8FF; }
+  .rings .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .rings .center b { font-family: var(--disp); font-size: 24px; font-weight: 600; letter-spacing: -0.02em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .rings .center span { font-size: 11px; font-weight: 500; color: var(--ink-2); margin-top: 4px; }
+  .legend { flex: 1; display: grid; grid-template-columns: 8px 1fr auto; gap: 12px 10px; align-items: center; }
+  .legend i { width: 8px; height: 8px; border-radius: 50%; }
+  .legend span { font-size: 13.5px; font-weight: 500; color: var(--ink-2); }
+  .legend b { font-size: 15px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
+  @media (prefers-reduced-motion: reduce) { .rings .arc { transition: none; } }
+
+
+  /* ---------- 세 번째 열: 카운트다운 + 이번 주 + 레퍼런스 ---------- */
+  .col3 { position: absolute; top: 44px; left: calc(44px + 430px + 24px + 400px + 24px); width: 380px; display: flex; flex-direction: column; gap: 24px; }
+  .card {
+    padding: 22px 26px; border-radius: 32px;
+    background: rgba(255,255,255,0.72); border: 1px solid rgba(0,0,0,0.04);
+    box-shadow: 0 4px 24px rgba(0,0,0,0.04), 0 24px 60px -24px rgba(0,0,0,0.12);
+    backdrop-filter: blur(28px) saturate(170%); -webkit-backdrop-filter: blur(28px) saturate(170%);
+  }
+  .card h4 { display: flex; align-items: baseline; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+  .card h4 small { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--ink-3); }
+
+  .cd { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .cd.one { grid-template-columns: 1fr; }
+  .cd + .cd { margin-top: 16px; }
+  .cd-item b { display: block; font-family: var(--disp); font-size: 44px; font-weight: 600; letter-spacing: -0.035em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .cd-item b.tbd { color: var(--ink-3); }
+  .cd-item b small { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink-3); margin-left: 2px; }
+  .cd-item span { display: block; font-size: 12.5px; font-weight: 500; color: var(--ink-2); margin-top: 8px; line-height: 1.35; }
+  .cd-item em { display: block; font-style: normal; font-size: 11.5px; color: var(--ink-3); margin-top: 2px; }
+
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 14px; text-align: center; }
+  .wd { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .wd .n { font-size: 11.5px; font-weight: 600; color: var(--ink-3); }
+  .wd .d { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-family: var(--disp); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .wd.today .d { background: var(--indigo); color: #fff; }
+  .wd.past .d { color: var(--ink-3); }
+  .wd .s { width: 7px; height: 7px; border-radius: 50%; background: var(--indigo); }
+  .wd .s.off { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-3); }
+  .wd.past .s { opacity: .35; }
+  .wd .mk { display: block; height: 4px; width: 14px; border-radius: 2px; background: transparent; }
+  .wd .mk.on { background: var(--coral); }
+  .week-key { display: flex; gap: 14px; margin-top: 12px; font-size: 11.5px; color: var(--ink-3); }
+  .week-key i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; background: var(--indigo); }
+  .week-key i.off { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-3); }
+  .week-key i.mk { width: 12px; height: 4px; border-radius: 2px; background: var(--coral); vertical-align: 2px; }
+
+  .ref .meta { display: flex; gap: 8px; align-items: center; margin-top: 14px; }
+  .ref .meta .chip { background: rgba(0,113,227,0.08); color: var(--indigo); }
+  .ref .meta span { font-family: var(--disp); font-size: 13px; font-weight: 600; color: var(--ink-3); }
+  .ref .title { font-family: var(--disp); font-size: 26px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.1; margin-top: 10px; }
+  .ref .by { font-size: 12.5px; font-weight: 500; color: var(--ink-2); margin-top: 5px; }
+  .ref .point { font-size: 13.5px; font-weight: 500; line-height: 1.55; margin-top: 12px; color: var(--ink); }
+
+
+  /* ---------- 다음 공연 모듈 ---------- */
+  .card.next { padding: 22px 26px 20px; }
+  .slot { background: #F5F5F7 !important; }
+  .slot.now { background: var(--indigo) !important; }
+  .next.soon .slot.now { background: var(--coral) !important; }
+  .slot.past { background: transparent !important; }
+  .next-top { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .next-top em { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 500; color: var(--ink-3); }
+  .next-main { display: flex; align-items: baseline; gap: 10px; margin-top: 14px; }
+  .next-main b { font-family: var(--disp); font-size: 48px; font-weight: 600; letter-spacing: -0.035em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .next-main b small { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; margin: 0 4px 0 1px; color: var(--ink-2); }
+  .next-main span { font-size: 14px; font-weight: 600; color: var(--ink-2); }
+  .next.soon .next-main b { color: var(--coral); }
+  .next-where { font-size: 14px; font-weight: 600; margin-top: 6px; }
+  .next-where span { font-weight: 500; color: var(--ink-3); margin-left: 6px; }
+  .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+  .slot { padding: 7px 0 6px; border-radius: 12px; text-align: center; background: rgba(255,255,255,0.9); }
+  .slot b { display: block; font-family: var(--disp); font-size: 15px; font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  .slot span { display: block; font-size: 11px; font-weight: 500; color: var(--ink-3); margin-top: 1px; }
+  .slot.past { background: transparent; }
+  .slot.past b, .slot.past span { color: var(--ink-3); opacity: .6; }
+  .slot.now { background: var(--indigo); }
+  .slot.now b, .slot.now span { color: #fff; }
+  .next.soon .slot.now { background: var(--coral); }
+
+
+  /* ---------- 디자인 캔버스: 1728x1117 기준, 화면에 맞춰 비율 유지 축소 ---------- */
+  .stagebox { position: absolute; left: 0; top: 0; width: 1728px; height: 1117px; transform-origin: 0 0; }
+
+  /* ---------- 네 번째 열: 캘린더 + 장식 오브젝트 ---------- */
+  .col4 { position: absolute; top: 44px; left: calc(922px + 380px + 24px); width: 358px; }
+  .cal-head { display: flex; align-items: baseline; }
+  .cal-head b { font-family: var(--disp); font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+  .cal-head span { margin-left: 8px; font-size: 13px; font-weight: 500; color: var(--ink-3); }
+  .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 2px; margin-top: 12px; text-align: center; }
+  .cal .h { font-size: 11.5px; font-weight: 600; color: var(--ink-3); padding-bottom: 6px; }
+  .cal .c { position: relative; height: 34px; display: grid; place-items: center; }
+  .cal .c span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-family: var(--disp); font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .cal .c.out span { color: rgba(0,0,0,0.18); }
+  .cal .c.we span { color: var(--ink-2); }
+  .cal .c.tw { background: rgba(0,113,227,0.05); }
+  .cal .c.tw.first { border-radius: 10px 0 0 10px; }
+  .cal .c.tw.last { border-radius: 0 10px 10px 0; }
+  .cal .c.today span { background: var(--indigo); color: #fff; font-weight: 600; }
+  .cal .c i { position: absolute; bottom: 1px; width: 4px; height: 4px; border-radius: 50%; background: var(--coral); }
+  .cal .c.today i { background: var(--indigo); }
+  .cal-key { display: flex; gap: 14px; margin-top: 10px; font-size: 11.5px; color: var(--ink-3); }
+  .cal-key i { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--coral); margin-right: 5px; vertical-align: 2px; }
+
+  /* 장식: 리퀴드 글래스 오브 */
+  .orbit-wrap { position: relative; width: 358px; height: 360px; margin-top: 24px; display: grid; place-items: center; pointer-events: none; }
+  .orb-float { position: relative; width: 210px; height: 210px; animation: orbFloat 9s ease-in-out infinite; }
+  .orb { position: absolute; inset: 0; border-radius: 48% 52% 55% 45% / 50% 46% 54% 50%; overflow: hidden; animation: orbMorph 14s ease-in-out infinite;
+         box-shadow: inset 0 0 0 1px rgba(255,255,255,0.65), inset 0 -18px 40px rgba(0,60,160,0.18), inset 0 22px 40px rgba(255,255,255,0.55), 0 40px 70px -30px rgba(0,80,200,0.35); }
+  .orb .flow { position: absolute; inset: -30%; filter: blur(30px);
+               background:
+                 radial-gradient(circle at 25% 30%, #FFFFFF 0, rgba(255,255,255,0) 38%),
+                 radial-gradient(circle at 75% 40%, #6FA8FF 0, rgba(111,168,255,0) 42%),
+                 radial-gradient(circle at 40% 80%, #A6C8FF 0, rgba(166,200,255,0) 45%),
+                 radial-gradient(circle at 80% 85%, #E4EEFF 0, rgba(228,238,255,0) 40%),
+                 #C9DDFF;
+               animation: orbSpin 18s linear infinite; }
+  .orb .flow2 { position: absolute; inset: -20%; filter: blur(22px); mix-blend-mode: screen; opacity: .8;
+                background: radial-gradient(circle at 30% 70%, rgba(255,255,255,0.9), transparent 45%), radial-gradient(circle at 75% 35%, rgba(120,170,255,0.8), transparent 50%);
+                animation: orbSpin 26s linear infinite reverse; }
+  .orb .gloss { position: absolute; left: 16%; top: 9%; width: 46%; height: 30%; border-radius: 50%; background: radial-gradient(ellipse at 50% 40%, rgba(255,255,255,0.95), rgba(255,255,255,0) 70%); filter: blur(2px); }
+  .orb .rim { position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(circle at 50% 120%, rgba(255,255,255,0.55), transparent 55%); }
+  .orb-shadow { position: absolute; left: 50%; bottom: 18px; width: 160px; height: 22px; margin-left: -80px; border-radius: 50%;
+                background: radial-gradient(ellipse, rgba(20,60,140,0.22), transparent 70%); filter: blur(4px); animation: orbShadow 9s ease-in-out infinite; }
+  .sat-ring { position: absolute; inset: 40px; animation: orbSpin 20s linear infinite; }
+  .sat { position: absolute; left: 50%; top: 0; width: 26px; height: 26px; margin-left: -13px; border-radius: 50%;
+         background: radial-gradient(circle at 35% 30%, #FFFFFF, #BFD7FF 45%, #6EA6FF 100%); box-shadow: 0 8px 18px -6px rgba(0,80,200,0.45), inset 0 0 0 1px rgba(255,255,255,0.7); }
+  .sat.s2 { top: auto; bottom: 22px; left: 8%; width: 14px; height: 14px; margin-left: 0; opacity: .85; }
+  .sat-ring.r2 { inset: 70px 20px; animation-duration: 32s; animation-direction: reverse; }
+  @keyframes orbFloat { 0%,100% { transform: translateY(-10px); } 50% { transform: translateY(12px); } }
+  @keyframes orbShadow { 0%,100% { transform: scale(.85); opacity: .7; } 50% { transform: scale(1.05); opacity: 1; } }
+  @keyframes orbMorph {
+    0%,100% { border-radius: 48% 52% 55% 45% / 50% 46% 54% 50%; }
+    33% { border-radius: 55% 45% 47% 53% / 45% 55% 45% 55%; }
+    66% { border-radius: 45% 55% 52% 48% / 55% 47% 53% 45%; } }
+  @keyframes orbSpin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .orb, .orb-float, .orb .flow, .orb .flow2, .sat-ring, .orb-shadow { animation: none !important; } }
+
+  /* ---------- 시계 ---------- */
+  .clock { position: absolute; right: 44px; bottom: 120px; text-align: right; }
+  .clock .time { font-family: var(--disp); font-weight: 600; font-size: 96px; line-height: .85; letter-spacing: -0.035em; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .clock .time i { font-style: normal; color: var(--ink-3); margin: 0 .02em; position: relative; top: -.06em; }
+  .clock .sub { margin-top: 12px; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink-2); }
+  /* 낮은 화면에서 시계가 세 번째 열과 겹치지 않게 */
+
+  /* ================= 모바일: 갤럭시 Z 폴드8 =================
+     cover: 커버 화면 세로 10:16 (1248x1972, 기준 캔버스 400x640)
+     wide : 메인 화면 가로 4:3 (2448x1848, 기준 캔버스 880x664) */
+  .topband { display: none; }
+  .m { position: absolute; inset: 0; }
+  .m > *, .m .colA > *, .m .colB > * { flex: 0 0 auto; }
+  .m .clock { position: static; text-align: left; padding: 0 6px 2px; }
+  .m .clock .sub { margin-top: 6px; font-size: 14px; }
+  .m .sheet, .m .brief, .m .card { position: static; width: auto; max-height: none; border-radius: 22px; }
+  .m .card.next { padding: 14px 16px 12px; }
+  .m .next-main { margin-top: 6px; }
+  .m .next-main b { font-size: 32px; }
+  .m .next-where { margin-top: 4px; font-size: 13px; }
+  .m .slots { margin-top: 8px; }
+  .m .brief { padding: 14px 16px 10px; }
+  .m .brief h3 { display: none; }
+  .m .brief .src { margin: 8px 0 1px; font-size: 13.5px; }
+  .m .brief .src:first-of-type { margin-top: 0; }
+  .m .bi { font-size: 12.5px; padding: 4px 0; }
+  .m .sheet { padding: 14px 16px 10px; }
+  .m .sheet .today, .m .sheet .projwrap, .m .sheet .show, .m .todo-more { display: none; }
+  .m h2 { margin: 10px 0 1px; font-size: 13.5px; }
+  .m .sheet h2:first-of-type { margin-top: 0; }
+  .m .ev { padding: 4px 0; grid-template-columns: 38px 1fr auto; gap: 10px; }
+  .m .ev .date { font-size: 16px; }
+  .m .ev .t, .m .todo .t { font-size: 12.5px; }
+  .m .todo { padding: 3px 6px; }
+  .m .chip { font-size: 11px; padding: 3px 8px; }
+  .m .foot { margin-top: 4px; font-size: 10.5px; }
+  .m .bi > div, .m .ev .t, .m .todo .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .m .ev .t small, .m .todo .t small, .m .ev .date small { display: none; }
+
+  /* 진행 링, 카운트다운, 캘린더, 레퍼런스 소형 */
+  .m .rings { padding: 14px 16px; gap: 16px; border-radius: 22px; }
+  .m .rings .dial, .m .rings svg { width: 92px; height: 92px; }
+  .m .rings .center b { font-size: 16px; }
+  .m .rings .center span { font-size: 9.5px; margin-top: 2px; }
+  .m .legend { gap: 7px 8px; }
+  .m .legend span { font-size: 12px; }
+  .m .legend b { font-size: 13px; }
+  .m #countdown { padding: 12px 16px; }
+  .m #countdown .cd { margin-top: 8px !important; gap: 10px; }
+  .m .card h4 { font-size: 13.5px; }
+  .m .cd-item b { font-size: 28px; }
+  .m .cd-item b small { font-size: 13px; }
+  .m .cd-item span { font-size: 11.5px; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m .cd-item em { font-size: 10.5px; }
+  .m #cal { padding: 12px 16px 10px; }
+  .m .cal-head b { font-size: 17px; }
+  .m .cal { margin-top: 6px; }
+  .m .cal .h { font-size: 10.5px; padding-bottom: 2px; }
+  .m .cal .c { height: 25px; }
+  .m .cal .c span { width: 22px; height: 22px; font-size: 12px; }
+  .m .cal-key { display: none; }
+  .m .ref { padding: 12px 16px; }
+  .m .ref .meta { margin-top: 6px; }
+  .m .ref .title { font-size: 18px; margin-top: 4px; }
+  .m .ref .by { font-size: 11.5px; margin-top: 2px; }
+  .m .ref .point { font-size: 12px; line-height: 1.45; margin-top: 6px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+  /* 커버 화면 (세로): 시계 고정 + 세 페이지 번갈아 */
+  .cover .stagebox { width: 400px; height: 640px; }
+  .cover .m { padding: 30px 14px 60px; display: flex; flex-direction: column; gap: 8px; }
+  .cover .m .clock .time { font-size: 46px; }
+  .cover .pages { position: relative; flex: 1 1 auto; }
+  .cover .page { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px; opacity: 0; transition: opacity .8s ease; }
+  .cover .page.on { opacity: 1; }
+  .cover .dots { display: flex; justify-content: center; gap: 6px; }
+  .cover .dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(0,0,0,0.15); transition: background .4s; }
+  .cover .dots i.on { background: var(--ink-2); }
+  .cover .p2 .rings .dial, .cover .p2 .rings svg { width: 120px; height: 120px; }
+  .cover .p2 .cd-item b { font-size: 34px; }
+  .cover .m .next .slots, .cover .m .foot { display: none; }
+  .cover .m .card.next { padding: 12px 16px 10px; }
+  .cover .m .next-main b { font-size: 28px; }
+  @media (prefers-reduced-motion: reduce) { .cover .page { transition: none; } }
+
+  /* 메인 화면 (가로): 3단 */
+  .wide .stagebox { width: 880px; height: 664px; }
+  .wide .m { padding: 30px 20px 76px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; align-items: start; }
+  .wide .wcol { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .wide .m .clock .time { font-size: 60px; }
+  .wide .m .next .slots { display: none; }
+  .wide .m .next-main b { font-size: 28px; }
+  .hidebox { display: none; }
+</style>
+</head>
+<body>
+<div class="field" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div></div>
+<div class="topband" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+<script>
+  // 펼침 여부에 따라 화면 구성 선택 (가로로 넓으면 메인 화면, 세로면 커버 화면)
+  var MODE = window.innerWidth > window.innerHeight ? 'wide' : 'cover';
+  document.body.className = MODE;
+  var LIM = MODE === 'wide' ? { sch: 2, todo: 3, mail: 3, kakao: 2 } : { sch: 2, todo: 2, mail: 2, kakao: 1 };
+</script>
+<div class="stagebox" id="stagebox">
+<div class="m" id="m">
+  <div class="clock" id="clock"></div>
+  <div class="pages" id="pages">
+    <div class="page p1 on">
+      <section class="card next" id="next" aria-label="다음 공연"></section>
+      <section class="brief" id="brief" aria-label="브리핑"></section>
+      <main class="sheet" id="sheet"></main>
+    </div>
+    <div class="page p2">
+      <section class="rings" id="rings" aria-label="진행 상황"></section>
+      <section class="card" id="countdown" aria-label="카운트다운"></section>
+    </div>
+    <div class="page p3">
+      <section class="card" id="cal" aria-label="캘린더"></section>
+      <section class="card ref" id="ref" aria-label="오늘의 레퍼런스"></section>
+    </div>
+  </div>
+  <div class="dots" id="dots"><i class="on"></i><i></i><i></i></div>
+</div>
+</div>
+<script>
+  (function(){
+    if (MODE === 'wide') {
+      // 메인 화면: 3단 배치
+      var m = document.getElementById('m'), cols = [['clock','next','rings','countdown'],['brief','ref'],['cal','sheet']];
+      cols.forEach(function(ids){ var c = document.createElement('div'); c.className = 'wcol';
+        ids.forEach(function(id){ c.appendChild(document.getElementById(id)); }); m.appendChild(c); });
+      document.getElementById('pages').remove(); document.getElementById('dots').remove();
+    } else {
+      // 커버 화면: 세 페이지를 12초마다 번갈아 표시
+      var pg = document.querySelectorAll('.page'), dt = document.querySelectorAll('#dots i'), k = 0;
+      setInterval(function(){ pg[k].classList.remove('on'); dt[k].classList.remove('on'); k = (k + 1) % pg.length; pg[k].classList.add('on'); dt[k].classList.add('on'); }, 12000);
+    }
+  })();
+</script>
+
+<!-- 대시보드 데이터: Claude가 갱신합니다 -->
+<script id="data" type="application/json">
+{
+  "updatedAt": "2026-12-08 11:29",
+  "odyssey": {
+    "title": "PARADISE ODYSSEY 2.0",
+    "seasonEnd": "2027-03-01",
+    "showTime": "",
+    "closedWeekday": 2,
+    "notes": [],
+    "showtimes": {
+      "weekday": [
+        [
+          "12:30",
+          "원더박스"
+        ],
+        [
+          "14:30",
+          "와우존"
+        ],
+        [
+          "16:30",
+          "원더박스"
+        ],
+        [
+          "19:00",
+          "와우존"
+        ]
+      ],
+      "weekend": [
+        [
+          "12:30",
+          "원더박스"
+        ],
+        [
+          "14:30",
+          "와우존"
+        ],
+        [
+          "16:30",
+          "플라자"
+        ],
+        [
+          "18:00",
+          "원더박스"
+        ]
+      ]
+    }
+  },
+  "schedule": [
+    {
+      "title": "콘텐츠 개발 미팅 (중회의실, ~15:00)",
+      "date": "2026-12-01",
+      "time": "13:00",
+      "type": "회의",
+      "from": "11/27 컨텐츠팀 회의"
+    },
+    {
+      "title": "조르디 A안 B안 보고, 오픈일 결정 예정",
+      "date": "2026-11-30",
+      "time": "",
+      "type": "일정",
+      "from": "11/27 컨텐츠팀 회의"
+    },
+    {
+      "title": "영종소방서 화재안전조사",
+      "date": "2026-12-01",
+      "time": "14:00",
+      "type": "일정",
+      "from": "메일 11/25~28"
+    },
+    {
+      "title": "COO 주간회의 자료 (12월 1주) 회신",
+      "date": "2026-12-01",
+      "time": "16:00",
+      "type": "마감",
+      "from": "메일 11/27 김택연"
+    },
+    {
+      "title": "조르디 식기류 및 제반비용 협의(안) 회신",
+      "date": "2026-11-30",
+      "time": "17:00",
+      "type": "마감",
+      "from": "메일 11/27 노영래"
+    },
+    {
+      "title": "조르디 로카 미팅 (중회의실, ~17:00)",
+      "date": "2026-11-30",
+      "time": "16:00",
+      "type": "회의",
+      "from": "메일 서상민 대리"
+    },
+    {
+      "title": "랩업 미팅 (중회의실, 다원 우영 마지막 날, 17시에서 변경)",
+      "date": "2026-11-30",
+      "time": "14:00",
+      "type": "회의",
+      "from": "카톡 장한영 매니저"
+    },
+    {
+      "title": "[마감] 부서별 관리 지표 현황 조사 회신",
+      "date": "2026-12-03",
+      "time": "15:00",
+      "type": "마감",
+      "from": "메일 전성호 FW"
+    },
+    {
+      "title": "식음 미팅 (조르디 A/B안, 오픈일 확정)",
+      "date": "2026-12-01",
+      "time": "15:00",
+      "type": "회의",
+      "from": "직접"
+    },
+    {
+      "title": "[마감] CSR(지역/사회공헌) 부분 회신 (오전 중)",
+      "date": "2026-12-03",
+      "time": "12:00",
+      "type": "마감",
+      "from": "메일 전성호 FW"
+    },
+    {
+      "title": "조르디 식재료, 식기류 크로스체크 미팅 (식음그룹 회의실)",
+      "date": "2026-12-02",
+      "time": "14:00",
+      "type": "회의",
+      "from": "카톡 노영래 과장님"
+    },
+    {
+      "title": "YRC 미팅 (~14:00)",
+      "date": "2026-12-02",
+      "time": "13:00",
+      "type": "회의",
+      "from": "직접"
+    },
+    {
+      "title": "[마감] 12월 월간자금사용계획 작성 (오전 발송)",
+      "date": "2026-12-04",
+      "time": "",
+      "type": "마감",
+      "from": "카톡 이소연 대리"
+    },
+    {
+      "title": "이플러스프로 대면 미팅 겸 현장설명회, 27년 상설공연 (회의실#3, ~16:30)",
+      "date": "2026-12-04",
+      "time": "15:00",
+      "type": "회의",
+      "from": "12/2 식음 회의록, 메일 서상민 대리"
+    },
+    {
+      "title": "과장님과 변경계약서 검토 (오전)",
+      "date": "2026-12-03",
+      "time": "",
+      "type": "회의",
+      "from": "12/2 회의록"
+    },
+    {
+      "title": "JTBC <아침&> 촬영 (와우존 14:30, 원더박스 16:30 등, ~17:00)",
+      "date": "2026-12-04",
+      "time": "14:00",
+      "type": "일정",
+      "from": "메일 커뮤니케이션팀 전기민"
+    },
+    {
+      "title": "IR마케팅그룹 & 카지노리조트사업본부 통합회의 (대회의실)",
+      "date": "2026-12-04",
+      "time": "10:00",
+      "type": "회의",
+      "from": "메일 전성호 FW"
+    },
+    {
+      "title": "비상대책회의 (동일 김주환 이사 방문, E+PRO 책임자)",
+      "date": "2026-12-04",
+      "time": "17:00",
+      "type": "회의",
+      "from": "카톡 실무진방 태열 감독"
+    },
+    {
+      "title": "[마감] 조르디 전체 비용 공유 (직접비 외, 병훈 요청)",
+      "date": "2026-12-11",
+      "time": "10:00",
+      "type": "마감",
+      "from": "카톡 진성호 팀장"
+    },
+    {
+      "title": "[마감] 12월차 Rolling Forecasting 회신",
+      "date": "2026-12-09",
+      "time": "15:00",
+      "type": "마감",
+      "from": "메일 진성호 팀장(FW 경영기획팀)"
+    },
+    {
+      "title": "[마감] COO 전사 그룹장 회의자료 회신",
+      "date": "2026-12-09",
+      "time": "16:00",
+      "type": "마감",
+      "from": "메일 진성호 팀장(FW 카지노운영기획팀)"
+    }
+  ],
+  "projects": [
+    {
+      "name": "Paradise City x Jordi Roca 미식 공연",
+      "status": "진행",
+      "detail": "기물 예산 확정 단계, 12월 변경계약 체결 준비"
+    },
+    {
+      "name": "오딧세이 2.0 신규 연기자 캐스팅",
+      "status": "진행",
+      "detail": "1차 서류 선별, 결과 과장님 보고"
+    },
+    {
+      "name": "외부 IP 단기 이벤트",
+      "status": "대기",
+      "detail": "진행 건 입력 필요"
+    }
+  ],
+  "todos": [
+    {
+      "text": "상설공연 DAILY REPORT 확인",
+      "done": false
+    },
+    {
+      "text": "공연시설 안전점검 서류 확인",
+      "done": false
+    },
+    {
+      "text": "캐스팅 1차 서류 평가 결과 정리",
+      "done": false
+    },
+    {
+      "text": "조르디 변경계약서 초안 보완, 질문 정리",
+      "done": false,
+      "due": "2026-12-01",
+      "from": "11/27 컨텐츠팀 회의"
+    },
+    {
+      "text": "조르디 보증보험 연장 기간 확인",
+      "done": false,
+      "due": "2026-12-01",
+      "from": "11/27 컨텐츠팀 회의"
+    },
+    {
+      "text": "AJ 결원 공문 수취 (소견서, 대체 운영 결과 포함)",
+      "done": false,
+      "due": "2026-11-30",
+      "from": "카톡 서상민 대리"
+    },
+    {
+      "text": "E+PRO 11월 운영보고서 수취",
+      "done": true,
+      "due": "2026-12-02",
+      "from": "카톡 서상민 대리"
+    },
+    {
+      "text": "아트파라디소 4F 예술품 방화셔터 아래에서 이동",
+      "done": false,
+      "due": "2026-12-01",
+      "from": "메일 11/27 이대일 팀장"
+    },
+    {
+      "text": "조르디 식기류 제반비용 협의(안) 회신",
+      "done": false,
+      "due": "2026-11-30",
+      "from": "메일 노영래 과장"
+    },
+    {
+      "text": "컨텐츠 개발 미팅 참석 응답 및 준비",
+      "done": false,
+      "due": "2026-12-01",
+      "from": "메일 노영래 과장"
+    },
+    {
+      "text": "식음 미팅 참석 (A/B안, 오픈일 확정)",
+      "done": false,
+      "due": "2026-12-01",
+      "from": "직접"
+    },
+    {
+      "text": "플라자 휴연 공지",
+      "done": false,
+      "from": "직접"
+    },
+    {
+      "text": "조르디 중도금 세금계산서 발행 여부 확인",
+      "done": false,
+      "from": "직접"
+    },
+    {
+      "text": "(미발행 시) 12월 송금일 조정 요청서 작성",
+      "done": false,
+      "from": "직접"
+    },
+    {
+      "text": "(12/15 송금 시) 재무팀 사전 협의",
+      "done": false,
+      "from": "직접"
+    },
+    {
+      "text": "E+PRO 상주 인원 주차 등록 (12월)",
+      "done": true,
+      "from": "카톡 E+형주 감독"
+    },
+    {
+      "text": "조르디 차주 보고 자료 준비 (셰프, 행사 소개, 외국인 타깃 차별성)",
+      "done": false,
+      "due": "2026-12-11",
+      "from": "카톡 진성호 팀장"
+    }
+  ],
+  "references": [
+    {
+      "kind": "디너 쇼",
+      "title": "Le Petit Chef",
+      "year": 2015,
+      "by": "Skullmapping",
+      "point": "테이블 위 프로젝션으로 접시가 무대가 되는 디너. 코스마다 짧은 이야기가 끝난다."
+    },
+    {
+      "kind": "레스토랑",
+      "title": "Ultraviolet",
+      "year": 2012,
+      "by": "Paul Pairet, 상하이",
+      "point": "10석, 코스마다 영상과 향, 소리, 온도까지 바꿔 한 접시를 한 장면으로 만든다."
+    },
+    {
+      "kind": "이머시브 공연",
+      "title": "Sleep No More",
+      "year": 2011,
+      "by": "Punchdrunk, 뉴욕",
+      "point": "관객이 가면을 쓰고 건물을 자유롭게 돌아다니며 이야기를 스스로 조립한다."
+    },
+    {
+      "kind": "이머시브 공연",
+      "title": "Then She Fell",
+      "year": 2012,
+      "by": "Third Rail Projects",
+      "point": "15명 소수 관객, 배우와 1대1로 마주하는 순간을 설계해 프리미엄을 만든다."
+    },
+    {
+      "kind": "전시",
+      "title": "teamLab Borderless",
+      "year": 2018,
+      "by": "teamLab, 도쿄",
+      "point": "작품이 방을 넘나들며 서로 섞인다. 관객의 움직임이 작품을 바꾼다."
+    },
+    {
+      "kind": "체험 공간",
+      "title": "House of Eternal Return",
+      "year": 2016,
+      "by": "Meow Wolf, 산타페",
+      "point": "평범한 집 안의 냉장고, 벽난로가 다른 세계로 통하는 문이 되는 탐험형 서사."
+    },
+    {
+      "kind": "상설 공연",
+      "title": "O",
+      "year": 1998,
+      "by": "Cirque du Soleil, 벨라지오",
+      "point": "물이 차고 빠지는 무대 하나로 20년 넘게 롱런한 상설 공연의 교본."
+    },
+    {
+      "kind": "영화",
+      "title": "The Grand Budapest Hotel",
+      "year": 2014,
+      "by": "Wes Anderson",
+      "point": "호텔이라는 세계를 색, 대칭, 소품으로 브랜딩한다. 공간이 곧 캐릭터."
+    },
+    {
+      "kind": "영화",
+      "title": "Blade Runner 2049",
+      "year": 2017,
+      "by": "Denis Villeneuve",
+      "point": "단색에 가까운 색과 거대한 스케일만으로 감정의 온도를 조절한다."
+    },
+    {
+      "kind": "게임",
+      "title": "Journey",
+      "year": 2012,
+      "by": "thatgamecompany",
+      "point": "대사 없이 빛과 지형, 음악만으로 관객의 감정 곡선을 이끄는 동선 설계."
+    },
+    {
+      "kind": "게임",
+      "title": "Gris",
+      "year": 2018,
+      "by": "Nomada Studio",
+      "point": "색이 하나씩 돌아올 때마다 감정이 회복되는 구조. 색을 서사 장치로 쓴다."
+    },
+    {
+      "kind": "퍼포먼스",
+      "title": "Franchise Freedom",
+      "year": 2017,
+      "by": "Studio Drift",
+      "point": "수백 대의 드론이 새 떼처럼 움직이는 밤하늘 퍼포먼스. 기술이 자연처럼 보인다."
+    }
+  ],
+  "countdowns": [
+    {
+      "label": "조르디 로카 미식 공연 오픈",
+      "date": "2027-05-08"
+    }
+  ],
+  "briefings": {
+    "kakao": {
+      "items": [
+        {
+          "tag": "확인",
+          "text": "김명진 CD: 금일 원더박스 퍼레이드 가능범위 컨펌 후 공유, 캡틴과 연습일정 재확정 (조명, 음원 테스트)"
+        },
+        {
+          "tag": "확인",
+          "text": "과장님 금일 10시 도착 예정, RFP 메일은 과장님 도착 후 송부"
+        },
+        {
+          "tag": "마감",
+          "text": "조르디 식자재, 특수장비 리스트 금일 12/8까지 식음 회신 (스페인 휴가 12/17~)"
+        },
+        {
+          "tag": "참고",
+          "text": "진성호 팀장: 댄스스포츠 현금협찬 미진행, 금일 27년 예산 반영"
+        },
+        {
+          "tag": "참고",
+          "text": "상민 매니저 주간회의 업데이트 요청 (과장님)"
+        }
+      ],
+      "updatedAt": "2026-12-08 09:26"
+    },
+    "mail": {
+      "items": [
+        {
+          "tag": "마감",
+          "text": "COO 회의자료 12/9(수) 16:00 (회의 12/10(목) 14:00)"
+        },
+        {
+          "tag": "확인",
+          "text": "조르디 RFP: 제안서 12/16(수) 마감, PT 별도공지, 12월말 계약"
+        },
+        {
+          "tag": "참고",
+          "text": "RFP 사업비 2.5억~3억 미만, 기술80/가격20, 27.5.8 오픈"
+        },
+        {
+          "tag": "참고",
+          "text": "대관일정: 오딧세이 리허설 27/4/22~7/18 스튜디오B동 협의중"
+        },
+        {
+          "tag": "참고",
+          "text": "12/7 안전점검(플라잉윈치) 이상 없음, BEO 12/9 인천대 Meeting Room A"
+        }
+      ],
+      "updatedAt": "2026-12-08 11:29"
+    }
+  }
+}
+</script>
+
+<script>
+  var DATA = JSON.parse(document.getElementById('data').textContent);
+  window.LOADED_AT = new Date();
+  (function syncBackground(){
+    var now = Date.now();
+    document.querySelectorAll('.blob, .sync').forEach(function(b){
+      var cs = getComputedStyle(b), dur = parseFloat(cs.animationDuration) * 1000;
+      var period = /alternate/.test(cs.animationDirection) ? dur * 2 : dur;
+      if (dur > 0) b.style.animationDelay = -(now % period) + 'ms';     // 새로고침해도 같은 위치에서 이어서
+    });
+  })();
+  var FIRST_VIEW = true;
+  try { FIRST_VIEW = !sessionStorage.getItem('dash:seen'); sessionStorage.setItem('dash:seen', '1'); } catch (e) {}
+  var WEEK = ['일','월','화','수','목','금','토'];
+  var DAY = 86400000;
+  var CHECK = '<svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2l2.3 2.3 4.7-5" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  function today0() { var d = new Date(); d.setHours(0,0,0,0); return d; }
+  function toDate(s) { var p = s.split('-').map(Number); return new Date(p[0], p[1]-1, p[2]); }
+  function diff(s) { return Math.round((toDate(s) - today0()) / DAY); }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function chip(n) {
+    if (n < 0) return '<span class="chip soon">' + (-n) + '일 지남</span>';
+    if (n === 0) return '<span class="chip today">오늘</span>';
+    if (n === 1) return '<span class="chip soon">내일</span>';
+    return '<span class="chip' + (n <= 3 ? ' soon' : '') + '">D-' + n + '</span>';
+  }
+  function part(h) { return h < 5 ? '새벽' : h < 12 ? '오전' : h < 17 ? '오후' : h < 22 ? '저녁' : '밤'; }
+
+  function isDone(t) {
+    if (t.done) return true;
+    try { return localStorage.getItem('todo:' + t.text) === '1'; } catch (e) { return false; }
+  }
+  var JUST = {};
+  function toggle(i) {
+    var t = DATA.todos[i], next = !isDone(t);
+    try { localStorage.setItem('todo:' + t.text, next ? '1' : '0'); } catch (e) { t.done = next; }
+    if (next) { JUST[t.text] = Date.now(); setTimeout(function(){ delete JUST[t.text]; render(); if (window.renderRings) renderRings(); }, 2500); }
+    else delete JUST[t.text];
+    render();
+    if (window.renderRings) renderRings();
+    if (window.renderCal) renderCal();
+  }
+
+  function render() {
+    var now = new Date(), o = DATA.odyssey || {};
+    var closed = now.getDay() === (o.closedWeekday == null ? 2 : o.closedWeekday);
+    var left = o.seasonEnd ? diff(o.seasonEnd) : null;
+    var h = '';
+
+    h += '<div class="today"><div class="day">' + now.getDate() + '</div><div class="wd">' + WEEK[now.getDay()] + '요일<small>' + now.getFullYear() + '년 ' + (now.getMonth()+1) + '월</small></div></div>';
+
+    var todayShows = showsOn(today0());
+    h += '<div class="show"><span class="dot' + (todayShows.length ? '' : ' off') + '"></span><b>' + (todayShows.length ? '오늘 오딧세이 공연 ' + todayShows.length + '회' : '오늘은 오딧세이 휴연') + '</b>';
+    h += '<em>' + (left === null ? '시즌 종료일 미정' : left >= 0 ? '시즌 종료 D-' + left : '시즌 종료') + '</em></div>';
+    (o.notes || []).forEach(function(n){ h += '<div class="empty">' + esc(n) + '</div>'; });
+
+    var nowHM = ('0'+now.getHours()).slice(-2) + ':' + ('0'+now.getMinutes()).slice(-2);
+    var sch = (DATA.schedule || []).filter(function(x){ var dd = diff(x.date); if (dd < 0) return false; if (dd === 0 && x.time && x.time < nowHM) return false; return true; })
+      .sort(function(a,b){ return (a.date + (a.time||'')).localeCompare(b.date + (b.time||'')); }).slice(0, LIM.sch);
+    h += '<h2>다가오는 일정<small>' + sch.length + '</small></h2>';
+    if (!sch.length) h += '<div class="empty">예정된 일정이 없어요</div>';
+    sch.forEach(function(x){
+      var d = toDate(x.date);
+      var meta = [x.time, x.type].filter(Boolean).map(esc).join(', ');
+      h += '<div class="ev"><div class="date">' + (d.getMonth()+1) + '.' + d.getDate() + '<small>' + WEEK[d.getDay()] + '요일</small></div>' +
+           '<div class="t">' + esc(x.title) + (meta ? '<small>' + meta + '</small>' : '') + '</div>' + chip(diff(x.date)) + '</div>';
+    });
+
+    var todos = (DATA.todos || []).map(function(x, i){ return { x: x, i: i }; })
+      .filter(function(o){ return !isDone(o.x) || JUST[o.x.text]; });
+    todos.sort(function(a, b){
+      var da = isDone(a.x), db = isDone(b.x);
+      if (da !== db) return da ? 1 : -1;
+      return (a.x.due || '9999').localeCompare(b.x.due || '9999');
+    });
+    var openAll = todos.filter(function(o){ return !isDone(o.x); }).length;
+    var more = Math.max(0, openAll - LIM.todo);
+    todos = todos.slice(0, Math.min(LIM.todo, openAll) + (todos.length - openAll));
+    h += '<h2>할 일<small>' + openAll + '개 남음</small></h2>';
+    if (!todos.length) h += '<div class="empty">할 일이 없어요</div>';
+    todos.forEach(function(oo){
+      var x = oo.x;
+      h += '<div class="todo' + (isDone(x) ? ' done' : '') + '" role="checkbox" tabindex="0" aria-checked="' + isDone(x) + '" onclick="toggle(' + oo.i + ')" onkeydown="if(event.key===\' \'||event.key===\'Enter\'){event.preventDefault();toggle(' + oo.i + ')}">' +
+           '<span class="check">' + CHECK + '</span><div class="t">' + esc(x.text) + (x.from && openAll <= 6 ? '<small>' + esc(x.from) + '</small>' : '') + '</div>' +
+           (x.due && !isDone(x) ? chip(diff(x.due)) : '<span></span>') + '</div>';
+    });
+    if (more) h += '<div class="todo-more" style="font-size:12px;color:var(--ink-3);padding:4px 0 0 34px">외 ' + more + '개 더 있음</div>';
+
+    h += '<div class="projwrap"><h2>진행 중인 프로젝트</h2>';
+    (DATA.projects || []).forEach(function(p){
+      h += '<div class="proj"><div class="t">' + esc(p.name) + (p.detail ? '<small>' + esc(p.detail) + '</small>' : '') + '</div>' + (p.status ? '<span class="chip">' + esc(p.status) + '</span>' : '<span></span>') + '</div>';
+    });
+    h += '</div>';
+
+    var la = (window.LOADED_AT || new Date());
+    h += '<div class="foot">' + esc(DATA.updatedAt) + ' 내용 업데이트 &nbsp;|&nbsp; <span id="chk">' + pad(la.getHours()) + ':' + pad(la.getMinutes()) + ':' + pad(la.getSeconds()) + '</span> 확인</div>';
+    document.getElementById('sheet').innerHTML = h;
+    renderNext();
+  }
+
+
+  function tagClass(tag) {
+    if (/회신|마감|긴급|오늘/.test(tag)) return 'hot';
+    if (/확인|요청|검토|참석/.test(tag)) return 'act';
+    return '';
+  }
+  function stamp(s) {
+    if (!s) return '';
+    var p = s.split(' '), d = p[0].split('-');
+    var isToday = toDate(p[0]).getTime() === today0().getTime();
+    return (isToday ? '오늘 ' : (+d[1]) + '/' + (+d[2]) + ' ') + (p[1] || '') + ' 기준';
+  }
+  function renderBrief() {
+    var B = DATA.briefings || {}, h = '<h3>브리핑</h3>';
+    [['mail', '메일'], ['kakao', '카카오톡']].forEach(function(s){
+      var b = B[s[0]] || {}, items = (b.items || []).slice(0, LIM[s[0]]);
+      h += '<div class="src">' + s[1] + '<small>' + (b.updatedAt ? stamp(b.updatedAt) : '') + '</small></div>';
+      if (!items.length) h += '<div class="empty">아직 정리된 내용이 없어요</div>';
+      items.forEach(function(it){
+        var tg = it.tag || '';
+        h += '<div class="bi' + (tg ? '' : ' notag') + '">' + (tg ? '<span class="tag ' + tagClass(tg) + '">' + esc(tg) + '</span>' : '') + '<div>' + esc(it.text) + '</div></div>';
+      });
+    });
+    document.getElementById('brief').innerHTML = h;
+  }
+
+
+  // 진행 링: 바깥부터 오늘 근무(11~20시), 이번 주(월~일), 할 일 완료율
+  var WORK_START = 11 * 60, WORK_END = 20 * 60;
+  var RINGS = [{ r: 136, w: 24, c: 'r1' }, { r: 106, w: 24, c: 'r2' }, { r: 76, w: 24, c: 'r3' }];
+  function ringsData() {
+    var n = new Date(), mins = n.getHours() * 60 + n.getMinutes();
+    var work = Math.min(1, Math.max(0, (mins - WORK_START) / (WORK_END - WORK_START)));
+    var dow = (n.getDay() + 6) % 7;                       // 월=0
+    var week = (dow * 1440 + mins) / (7 * 1440);
+    var todos = DATA.todos || [], done = todos.filter(isDone).length;
+    var tdo = todos.length ? done / todos.length : 0;
+    var center, sub;
+    if (mins < WORK_START) { center = pad(WORK_START / 60) + ':00'; sub = '업무 시작 전'; }
+    else if (mins < WORK_END) { var left = WORK_END - mins; center = Math.floor(left / 60) + ':' + pad(left % 60); sub = '퇴근까지'; }
+    else { center = Math.round(tdo * 100) + '%'; sub = '오늘 할 일 완료율'; }
+    return { v: [work, week, tdo], center: center, sub: sub, done: done, total: todos.length };
+  }
+  var ringsBuilt = false;
+  function renderRings() {
+    var d = ringsData(), el = document.getElementById('rings');
+    if (!ringsBuilt) {
+      var s = '<div class="dial"><svg viewBox="0 0 300 300">';
+      RINGS.forEach(function(g, i){
+        var C = 2 * Math.PI * g.r;
+        s += '<circle class="track" cx="150" cy="150" r="' + g.r + '" stroke-width="' + g.w + '"/>';
+        s += '<circle class="arc ' + g.c + '" id="arc' + i + '" cx="150" cy="150" r="' + g.r + '" stroke-width="' + g.w + '" stroke-dasharray="' + C + '" stroke-dashoffset="' + C + '"/>';
+      });
+      s += '</svg><div class="center"><b id="rc"></b><span id="rs"></span></div></div><div class="legend" id="rl"></div>';
+      el.innerHTML = s; ringsBuilt = true;
+    }
+    RINGS.forEach(function(g, i){
+      var C = 2 * Math.PI * g.r, v = Math.max(0.001, d.v[i]);
+      document.getElementById('arc' + i).style.strokeDashoffset = (C * (1 - v)).toFixed(1);
+    });
+    document.getElementById('rc').textContent = d.center;
+    document.getElementById('rs').textContent = d.sub;
+    document.getElementById('rl').innerHTML =
+      '<i style="background:#0071E3"></i><span>오늘 근무</span><b>' + Math.round(d.v[0] * 100) + '%</b>' +
+      '<i style="background:#4DA3FF"></i><span>이번 주</span><b>' + Math.round(d.v[1] * 100) + '%</b>' +
+      '<i style="background:#9CC8FF"></i><span>할 일 완료</span><b>' + d.done + ' / ' + d.total + '</b>';
+  }
+
+
+  // ---------- 카운트다운 ----------
+  function renderCountdown() {
+    var o = DATA.odyssey || {}, list = (DATA.countdowns || []).slice();
+    list.push({ label: '오딧세이 시즌 종료', date: o.seasonEnd || null });
+    list = list.slice(0, 4);
+    var h = '<h4>카운트다운</h4>', rows = [];
+    for (var i = 0; i < list.length; i += 2) rows.push(list.slice(i, i + 2));
+    rows.forEach(function(r, ri){
+      h += '<div class="cd' + (r.length === 1 ? ' one' : '') + '"' + (ri === 0 ? ' style="margin-top:14px"' : '') + '>';
+      r.forEach(function(c){
+        var n = c.date ? diff(c.date) : null;
+        var num = n === null ? '<b class="tbd">미정</b>' : n > 0 ? '<b><small>D-</small>' + n + '</b>' : n === 0 ? '<b>D-Day</b>' : '<b class="tbd">종료</b>';
+        var dd = c.date ? (function(d){ return d.getFullYear() + '.' + (d.getMonth()+1) + '.' + d.getDate(); })(toDate(c.date)) : '날짜를 알려주시면 표시돼요';
+        h += '<div class="cd-item">' + num + '<span>' + esc(c.label) + '</span><em>' + dd + '</em></div>';
+      });
+      h += '</div>';
+    });
+    document.getElementById('countdown').innerHTML = h;
+  }
+
+  // ---------- 이번 주 공연 스트립 ----------
+  function renderWeek() {
+    var o = DATA.odyssey || {}, off = o.closedWeekday == null ? 2 : o.closedWeekday;
+    var t0 = today0(), mon = new Date(t0); mon.setDate(t0.getDate() - ((t0.getDay() + 6) % 7));
+    var evDays = {};
+    (DATA.schedule || []).forEach(function(x){ evDays[x.date] = 1; });
+    (DATA.todos || []).forEach(function(x){ if (x.due && !isDone(x)) evDays[x.due] = 1; });
+    var shows = 0, total = 0, cells = '';
+    for (var i = 0; i < 7; i++) {
+      var d = new Date(mon); d.setDate(mon.getDate() + i);
+      var key = d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+      var closed = d.getDay() === off, isT = d.getTime() === t0.getTime(), past = d < t0;
+      if (!closed) { shows++; total += showsOn(d).length; }
+      cells += '<div class="wd' + (isT ? ' today' : '') + (past ? ' past' : '') + '"><span class="n">' + WEEK[d.getDay()] + '</span><span class="d">' + d.getDate() + '</span>' +
+               '<span class="s' + (closed ? ' off' : '') + '"></span><span class="mk' + (evDays[key] ? ' on' : '') + '"></span></div>';
+    }
+    document.getElementById('week').innerHTML = '<h4>이번 주 오딧세이<small>공연일 ' + shows + '일, ' + total + '회</small></h4><div class="week">' + cells + '</div>' +
+      '<div class="week-key"><span><i></i>공연</span><span><i class="off"></i>휴연</span><span><i class="mk"></i>일정, 마감</span></div>';
+  }
+
+  // ---------- 오늘의 레퍼런스 ----------
+  function renderRef() {
+    var refs = DATA.references || [], el = document.getElementById('ref');
+    if (!refs.length) { el.innerHTML = '<h4>오늘의 레퍼런스</h4><div class="empty">레퍼런스 목록이 비어 있어요</div>'; return; }
+    var n = new Date(), doy = Math.round((today0() - new Date(n.getFullYear(), 0, 1)) / DAY);
+    var i = doy % refs.length, r = refs[i];
+    el.innerHTML = '<h4>오늘의 레퍼런스<small>' + (i + 1) + ' / ' + refs.length + '</small></h4>' +
+      '<div class="meta"><span class="chip">' + esc(r.kind) + '</span><span>' + esc(r.year) + '</span></div>' +
+      '<div class="title">' + esc(r.title) + '</div><div class="by">' + esc(r.by) + '</div><div class="point">' + esc(r.point) + '</div>';
+  }
+
+
+  // ---------- 다음 공연 ----------
+  var DEFAULT_SHOWS = {
+    weekday: [['12:30','원더박스'],['14:30','와우존'],['16:30','원더박스'],['19:00','와우존']],
+    weekend: [['12:30','원더박스'],['14:30','와우존'],['16:30','플라자'],['18:00','원더박스']]
+  };
+  function showsOn(d) {
+    var o = DATA.odyssey || {}, off = o.closedWeekday == null ? 2 : o.closedWeekday;
+    if (d.getDay() === off) return [];
+    var st = o.showtimes || DEFAULT_SHOWS, wk = (d.getDay() === 0 || d.getDay() === 6);
+    return (wk ? st.weekend : st.weekday) || [];
+  }
+  function at(d, hm) { var p = hm.split(':'); var x = new Date(d); x.setHours(+p[0], +p[1], 0, 0); return x; }
+  function renderNext() {
+    var el = document.getElementById('next'); if (!el) return;
+    var o = DATA.odyssey || {}, now = new Date(), t0 = today0();
+    var left = o.seasonEnd ? diff(o.seasonEnd) : null;
+    var season = left === null ? '시즌 종료일 미정' : left >= 0 ? '시즌 종료 D-' + left : '시즌 종료';
+    var today = showsOn(t0), next = null, nextDay = null;
+    for (var k = 0; k < today.length; k++) { if (at(t0, today[k][0]) > now) { next = today[k]; nextDay = t0; break; } }
+    if (!next) {
+      for (var j = 1; j <= 7 && !next; j++) {
+        var d = new Date(t0); d.setDate(t0.getDate() + j);
+        var s = showsOn(d); if (s.length) { next = s[0]; nextDay = d; }
+      }
+    }
+    var h = '<h4>다음 공연<small>' + (today.length ? '오늘 ' + today.length + '회' : '오늘 휴연') + '</small></h4>';
+    var soon = false;
+    if (next) {
+      var mins = Math.max(0, Math.ceil((at(nextDay, next[0]) - now) / 60000));
+      soon = nextDay === t0 && mins <= 15;
+      var big;
+      if (nextDay !== t0) big = '<b>' + (nextDay.getMonth()+1) + '/' + nextDay.getDate() + '</b><span>' + WEEK[nextDay.getDay()] + '요일 첫 공연</span>';
+      else if (mins >= 60) big = '<b>' + Math.floor(mins / 60) + '<small>시간</small>' + (mins % 60 ? (mins % 60) + '<small>분</small>' : '') + '</b><span>남음</span>';
+      else big = '<b>' + mins + '<small>분</small></b><span>' + (soon ? '곧 시작' : '남음') + '</span>';
+      h += '<div class="next-main">' + big + '</div><div class="next-where">' + next[0] + ' ' + esc(next[1]) + '</div>';
+    }
+    if (today.length) {
+      h += '<div class="slots">';
+      today.forEach(function(s){
+        var cls = at(t0, s[0]) <= now ? ' past' : (next === s ? ' now' : '');
+        h += '<div class="slot' + cls + '"><b>' + s[0] + '</b><span>' + esc(s[1]) + '</span></div>';
+      });
+      h += '</div>';
+    }
+    el.className = 'card next' + (soon ? ' soon' : '');
+    el.innerHTML = h;
+  }
+
+
+  // ---------- 캔버스 맞춤 ----------
+  function fitStage() {
+    var W = window.innerWidth, H = window.innerHeight;
+    if ((W > H ? 'wide' : 'cover') !== MODE) { location.reload(); return; }
+    var CW = MODE === 'wide' ? 880 : 400, CH = MODE === 'wide' ? 664 : 640;
+    var s = Math.min(W / CW, H / CH);
+    var x = Math.max(0, (W - CW * s) / 2), y = Math.max(0, (H - CH * s) / 2);
+    document.getElementById('stagebox').style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
+  }
+  window.addEventListener('resize', fitStage);
+
+  // ---------- 캘린더 ----------
+  function renderCal() {
+    var t0 = today0(), y = t0.getFullYear(), m = t0.getMonth();
+    var first = new Date(y, m, 1), start = new Date(first); start.setDate(1 - first.getDay());
+    var marks = {};
+    (DATA.schedule || []).forEach(function(x){ marks[x.date] = 1; });
+    (DATA.todos || []).forEach(function(x){ if (x.due && !isDone(x)) marks[x.due] = 1; });
+    (DATA.countdowns || []).forEach(function(x){ if (x.date) marks[x.date] = 1; });
+    var h = '<div class="cal-head"><b>' + (m + 1) + '월</b><span>' + y + '</span></div><div class="cal">';
+    WEEK.forEach(function(w){ h += '<div class="h">' + w + '</div>'; });
+    var weekStart = new Date(t0); weekStart.setDate(t0.getDate() - t0.getDay());
+    for (var i = 0; i < 42; i++) {
+      var d = new Date(start); d.setDate(start.getDate() + i);
+      if (i >= 35 && d.getMonth() !== m) break;
+      var key = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+      var inWeek = d >= weekStart && d < new Date(weekStart.getTime() + 7 * DAY);
+      var cls = 'c' + (d.getMonth() !== m ? ' out' : '') + (d.getDay() === 0 || d.getDay() === 6 ? ' we' : '') +
+                (d.getTime() === t0.getTime() ? ' today' : '') + (inWeek ? ' tw' + (d.getDay() === 0 ? ' first' : d.getDay() === 6 ? ' last' : '') : '');
+      h += '<div class="' + cls + '"><span>' + d.getDate() + '</span>' + (marks[key] ? '<i></i>' : '') + '</div>';
+    }
+    h += '</div><div class="cal-key"><span><i></i>일정, 마감</span></div>';
+    document.getElementById('cal').innerHTML = h;
+  }
+
+  function tick() {
+    renderNext();
+    var n = new Date();
+    document.getElementById('clock').innerHTML =
+      '<div class="time">' + pad(n.getHours()) + '<i>:</i>' + pad(n.getMinutes()) + '</div>' +
+      '<div class="sub">' + (n.getMonth()+1) + '월 ' + n.getDate() + '일 ' + WEEK[n.getDay()] + '요일 ' + part(n.getHours()) + '</div>';
+  }
+
+  fitStage();
+  render();
+  renderBrief();
+  renderCountdown();
+  renderRef();
+  renderCal();
+  tick();
+  renderRings();
+  if (FIRST_VIEW) { requestAnimationFrame(function(){ requestAnimationFrame(renderRings); }); }
+  else { document.querySelectorAll('.rings .arc').forEach(function(a){ a.style.transition = 'none'; }); renderRings(); requestAnimationFrame(function(){ document.querySelectorAll('.rings .arc').forEach(function(a){ a.style.transition = ''; }); }); }
+  setInterval(renderRings, 60000);
+  setInterval(function(){ renderCountdown(); renderRef(); renderCal(); }, 600000);
+  // 자체 새로고침 (5초): 파일을 가볍게 읽어 데이터가 바뀌었을 때만 화면을 다시 불러온다.
+  // 파일 읽기가 막힌 환경이면 5초마다 통째로 다시 불러온다.
+  var CURRENT = document.getElementById('data').textContent.trim();
+  function checkUpdate() {
+    var url = location.href.split('#')[0].split('?')[0] + '?t=' + Date.now();
+    var done = false;
+    try {
+      var x = new XMLHttpRequest();
+      x.open('GET', url, true);
+      x.onload = function(){
+        done = true;
+        var m = /<script id="data" type="application\/json">([\s\S]*?)<\/script>/.exec(x.responseText || '');
+        if (!m) { location.reload(); return; }
+        if (m[1].trim() !== CURRENT) location.reload();
+        else { window.LAST_CHECK = new Date(); var f = document.getElementById('chk'); if (f) f.textContent = stampTime(window.LAST_CHECK); }
+      };
+      x.onerror = function(){ if (!done) location.reload(); };
+      x.send();
+    } catch (e) { location.reload(); }
+  }
+  function stampTime(d) { return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
+  setInterval(checkUpdate, 5000);
+  setInterval(render, 60000);
+  setInterval(tick, 5000);
+</script>
+</body>
+</html>
