@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>업무 대시보드 (폴드8)</title>
+<meta name="tplver" content="2b7fb753d3">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1210,6 +1211,7 @@
   // 자체 새로고침 (5초): 파일을 가볍게 읽어 데이터가 바뀌었을 때만 화면을 다시 불러온다.
   // 파일 읽기가 막힌 환경이면 5초마다 통째로 다시 불러온다.
   var CURRENT = document.getElementById('data').textContent.trim();
+  var TPLVER = (document.querySelector('meta[name=tplver]') || {}).content || '';
   function checkUpdate() {
     var url = location.href.split('#')[0].split('?')[0] + '?t=' + Date.now();
     var done = false;
@@ -1220,7 +1222,8 @@
         done = true;
         var m = /<script id="data" type="application\/json">([\s\S]*?)<\/script>/.exec(x.responseText || '');
         if (!m) { location.reload(); return; }
-        if (m[1].trim() !== CURRENT) location.reload();
+        var v = /<meta name="tplver" content="([^"]*)"/.exec(x.responseText || '');
+        if (m[1].trim() !== CURRENT || (v && v[1] !== TPLVER)) location.reload();
         else { window.LAST_CHECK = new Date(); var f = document.getElementById('chk'); if (f) f.textContent = stampTime(window.LAST_CHECK); }
       };
       x.onerror = function(){ if (!done) location.reload(); };
