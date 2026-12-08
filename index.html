@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>업무 대시보드 (폴드8)</title>
-<meta name="tplver" content="2b7fb753d3">
+<meta name="tplver" content="26cff41009">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -373,6 +373,25 @@
   .wide .m .bi { padding: 6px 0; }
   .wide .m .bi > div { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .wide .m .ref .point { -webkit-line-clamp: 6; }
+  /* 세로 모니터 (1600x2560 등): 한 화면에 전부, 2단 */
+  .tall .stagebox { width: 800px; height: 1280px; }
+  .tall .m { height: 1280px; padding: 44px 24px 48px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 14px; }
+  .tall .m .clock { grid-column: 1 / -1; }
+  .tall .m .clock .time { font-size: 96px; }
+  .tall .wcol { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .tall .wcol > :last-child { flex: 1 1 auto; }
+  .tall .m .next-main b { font-size: 34px; }
+  .tall .m .bi { padding: 7px 0; font-size: 13.5px; }
+  .tall .m .bi > div { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .tall .m .ev .t, .tall .m .todo .t { font-size: 13.5px; }
+  .tall .m .ref .title { font-size: 22px; }
+  .tall .m .ref .point { font-size: 13px; -webkit-line-clamp: 6; }
+  .tall .m .cal .c { height: 30px; }
+  .tall .m .cal .c span { width: 26px; height: 26px; font-size: 13px; }
+  .tall .m .cd-item b { font-size: 36px; }
+  .tall .m .sheet .projwrap { display: block; }
+  .tall .m .ref .point { -webkit-line-clamp: 10; font-size: 14px; line-height: 1.6; }
+  .tall .m .ref .title { font-size: 26px; }
   .hidebox { display: none; }
 </style>
 </head>
@@ -382,9 +401,13 @@
 <div class="grain" aria-hidden="true"></div>
 <script>
   // 펼침 여부에 따라 화면 구성 선택 (가로로 넓으면 메인 화면, 세로면 커버 화면)
-  var MODE = window.innerWidth > window.innerHeight ? 'wide' : 'cover';
+  // ?mode=tall 이거나 넓은 세로 화면(세로 모니터)이면 한 화면 2단 구성
+  function pickMode(){ var W = window.innerWidth, H = window.innerHeight;
+    if (W > H) return 'wide';
+    return (/[?&]mode=tall/.test(location.search) || W >= 700) ? 'tall' : 'cover'; }
+  var MODE = pickMode();
   document.body.className = MODE;
-  var LIM = MODE === 'wide' ? { sch: 3, todo: 6, mail: 5, kakao: 5 } : { sch: 2, todo: 2, mail: 2, kakao: 1 };
+  var LIM = MODE === 'wide' ? { sch: 3, todo: 6, mail: 5, kakao: 5 } : MODE === 'tall' ? { sch: 5, todo: 9, mail: 5, kakao: 5 } : { sch: 2, todo: 2, mail: 2, kakao: 1 };
 </script>
 <div class="stagebox" id="stagebox">
 <div class="m" id="m">
@@ -412,6 +435,12 @@
       var m = document.getElementById('m'), cols = [['clock','next','countdown','ref'],['brief'],['cal','sheet']];
       cols.forEach(function(ids){ var c = document.createElement('div'); c.className = 'wcol';
         ids.forEach(function(id){ c.appendChild(document.getElementById(id)); }); m.appendChild(c); });
+      document.getElementById('pages').remove(); document.getElementById('dots').remove();
+    } else if (MODE === 'tall') {
+      // 세로 모니터: 시계 위, 아래 2단
+      var m2 = document.getElementById('m'), cols2 = [['next','brief','ref'],['countdown','cal','sheet']];
+      cols2.forEach(function(ids){ var c = document.createElement('div'); c.className = 'wcol';
+        ids.forEach(function(id){ c.appendChild(document.getElementById(id)); }); m2.appendChild(c); });
       document.getElementById('pages').remove(); document.getElementById('dots').remove();
     } else {
       // 커버 화면: 두 페이지를 12초마다 번갈아 표시
@@ -1168,8 +1197,8 @@
   // ---------- 캔버스 맞춤 ----------
   function fitStage() {
     var W = window.innerWidth, H = window.innerHeight;
-    if ((W > H ? 'wide' : 'cover') !== MODE) { location.reload(); return; }
-    var CW = MODE === 'wide' ? 880 : 400, CH = MODE === 'wide' ? 664 : 640;
+    if (pickMode() !== MODE) { location.reload(); return; }
+    var CW = MODE === 'wide' ? 880 : MODE === 'tall' ? 800 : 400, CH = MODE === 'wide' ? 664 : MODE === 'tall' ? 1280 : 640;
     var s = Math.min(W / CW, H / CH);
     var x = Math.max(0, (W - CW * s) / 2), y = Math.max(0, (H - CH * s) / 2);
     document.getElementById('stagebox').style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
