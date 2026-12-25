@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>업무 대시보드 (폴드8)</title>
-<meta name="tplver" content="4799f396b8">
+<meta name="tplver" content="188c8d7a73">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -282,6 +282,25 @@
   .clock .sub { margin-top: 12px; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink-2); }
   /* 낮은 화면에서 시계가 세 번째 열과 겹치지 않게 */
 
+  /* ---------- 프로젝트 팔로우업 박스 (분류별 진행 단계 + 할 일) ---------- */
+  .tracks { padding: 20px 24px 16px; }
+  .col4 .tracks { margin-top: 24px; }
+  .tk { margin-top: 12px; }
+  .tk-h { display: flex; align-items: baseline; gap: 6px; }
+  .tk-h b { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+  .tk-h span { font-size: 11.5px; font-weight: 500; color: var(--ink-3); }
+  .tk-h em { margin-left: auto; font-style: normal; font-size: 11.5px; font-weight: 600; color: var(--indigo); white-space: nowrap; }
+  .tk-s { display: flex; align-items: center; gap: 3px; margin: 6px 0 4px; }
+  .tk-s i { flex: 1; height: 4px; border-radius: 2px; background: rgba(0,0,0,0.08); }
+  .tk-s i.ok { background: #9CC8FF; }
+  .tk-s i.on { background: var(--indigo); }
+  .tk-s small { margin-left: 7px; font-size: 11px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+  .tracks .todo { grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; padding: 2px 6px; }
+  .tracks .check { width: 13px; height: 13px; border-width: 1.4px; }
+  .tracks .check svg { width: 9px; height: 9px; }
+  .tracks .todo .t { font-size: 12px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tracks .chip { font-size: 10.5px; padding: 1px 6px; }
+
   /* ================= 모바일: 갤럭시 Z 폴드8 =================
      cover: 커버 화면 세로 10:16 (1248x1972, 기준 캔버스 400x640)
      wide : 메인 화면 가로 4:3 (2448x1848, 기준 캔버스 880x664) */
@@ -401,6 +420,15 @@
   .tall .m .ref .point { -webkit-line-clamp: 10; font-size: 14px; line-height: 1.6; }
   .tall .m .ref .title { font-size: 26px; }
   .hidebox { display: none; }
+  .m .tracks { padding: 12px 16px 10px; margin-top: 0; }
+  .m .tk { margin-top: 9px; }
+  .wide .m .tracks .todo { padding: 1px 6px; }
+  .wide .m .tk { margin-top: 7px; }
+  .tall .m .tracks .todo { padding: 1px 6px; }
+  .tall .m .bi { padding: 5px 0; }
+  .cover .p3 .tracks { padding: 16px 18px 14px; }
+  .cover .p3 .tk { margin-top: 15px; }
+  .cover .p3 .tracks .todo { padding: 4px 6px; }
 </style>
 </head>
 <body>
@@ -431,8 +459,11 @@
       <section class="card" id="cal" aria-label="캘린더"></section>
       <section class="card ref" id="ref" aria-label="오늘의 레퍼런스"></section>
     </div>
+    <div class="page p3">
+      <section class="card tracks" id="tracks" aria-label="프로젝트 팔로우업"></section>
+    </div>
   </div>
-  <div class="dots" id="dots"><i class="on"></i><i></i></div>
+  <div class="dots" id="dots"><i class="on"></i><i></i><i></i></div>
   <section class="rings hidebox" id="rings"></section>
 </div>
 </div>
@@ -440,18 +471,18 @@
   (function(){
     if (MODE === 'wide') {
       // 메인 화면: 3단 배치
-      var m = document.getElementById('m'), cols = [['clock','next','countdown','ref'],['brief'],['cal','sheet']];
+      var m = document.getElementById('m'), cols = [['clock','next','sheet'],['brief'],['tracks','countdown']];
       cols.forEach(function(ids){ var c = document.createElement('div'); c.className = 'wcol';
         ids.forEach(function(id){ c.appendChild(document.getElementById(id)); }); m.appendChild(c); });
-      document.getElementById('pages').remove(); document.getElementById('dots').remove();
+      document.getElementById('pages').style.display = 'none'; document.getElementById('dots').remove();
     } else if (MODE === 'tall') {
       // 세로 모니터: 시계 위, 아래 2단
-      var m2 = document.getElementById('m'), cols2 = [['next','brief','ref'],['countdown','cal','sheet']];
+      var m2 = document.getElementById('m'), cols2 = [['next','brief','tracks'],['countdown','cal','sheet']];
       cols2.forEach(function(ids){ var c = document.createElement('div'); c.className = 'wcol';
         ids.forEach(function(id){ c.appendChild(document.getElementById(id)); }); m2.appendChild(c); });
-      document.getElementById('pages').remove(); document.getElementById('dots').remove();
+      document.getElementById('pages').style.display = 'none'; document.getElementById('dots').remove();
     } else {
-      // 커버 화면: 두 페이지를 12초마다 번갈아 표시
+      // 커버 화면: 세 페이지를 12초마다 번갈아 표시
       var pg = document.querySelectorAll('.page'), dt = document.querySelectorAll('#dots i'), k = 0, timer;
       function next(){ pg[k].classList.remove('on'); dt[k].classList.remove('on'); k = (k + 1) % pg.length; pg[k].classList.add('on'); dt[k].classList.add('on'); }
       function start(){ clearInterval(timer); timer = setInterval(next, 12000); }
@@ -466,7 +497,7 @@
 <!-- 대시보드 데이터: Claude가 갱신합니다 -->
 <script id="data" type="application/json">
 {
-  "updatedAt": "2026-12-25 16:07",
+  "updatedAt": "2026-12-25 16:42",
   "odyssey": {
     "title": "PARADISE ODYSSEY 2.0",
     "seasonEnd": "2027-03-01",
@@ -1291,6 +1322,17 @@
       ],
       "updatedAt": "2026-12-25 13:49"
     }
+  },
+  "tracks": {
+    "title": "조르디 로카 팔로우업",
+    "items": [
+      {
+        "name": "식재료",
+        "stage": "확정",
+        "owner": "장한영",
+        "next": "12/28 주간 최종본 수취"
+      }
+    ]
   }
 }
 </script>
@@ -1340,6 +1382,41 @@
     if (window.renderCal) renderCal();
   }
 
+  // ---------- 프로젝트 팔로우업 박스 ----------
+  // 할 일 문구가 "[분류]"로 시작하고 그 분류가 tracks 에 있으면, 할 일 목록 대신 이 박스에 표시
+  var STAGES = ['요청', '검토', '확정', '발주', '입고'];
+  function trackOf(t) {
+    var m = /^\[([^\]]+)\]/.exec(t.text || ''), g = (DATA.tracks || {}).items || [];
+    if (!m) return null;
+    for (var i = 0; i < g.length; i++) if (g[i].name === m[1]) return g[i];
+    return null;
+  }
+  function renderTracks() {
+    var el = document.getElementById('tracks'), T = DATA.tracks || {}, g = T.items || [];
+    if (!el) return;
+    el.style.display = g.length ? '' : 'none';
+    var total = 0, body = '';
+    g.forEach(function(k){
+      var list = (DATA.todos || []).map(function(x, i){ return { x: x, i: i }; })
+        .filter(function(o){ return trackOf(o.x) === k && (!isDone(o.x) || JUST[o.x.text]); });
+      list.sort(function(a, b){ return (a.x.due || '9999').localeCompare(b.x.due || '9999'); });
+      total += list.filter(function(o){ return !isDone(o.x); }).length;
+      var cur = STAGES.indexOf(k.stage), max = 4;
+      body += '<div class="tk"><div class="tk-h"><b>' + esc(k.name) + '</b><span>' + esc(k.owner) + '</span><em>' + esc(k.next) + '</em></div><div class="tk-s">';
+      STAGES.forEach(function(s, i){ body += '<i class="' + (i < cur ? 'ok' : i === cur ? 'on' : '') + '"></i>'; });
+      body += '<small>' + esc(k.stage) + ' 단계</small></div>';
+      list.slice(0, max).forEach(function(o){
+        var x = o.x, d = isDone(x);
+        body += '<div class="todo' + (d ? ' done' : '') + '" role="checkbox" tabindex="0" aria-checked="' + d + '" title="' + esc(x.text) + '" onclick="event.stopPropagation();toggle(' + o.i + ')" onkeydown="if(event.key===\' \'||event.key===\'Enter\'){event.preventDefault();toggle(' + o.i + ')}">' +
+          '<span class="check">' + CHECK + '</span><div class="t">' + esc(x.text.replace(/^\[[^\]]+\]\s*/, '')) + '</div>' + (x.due && !d ? chip(diff(x.due)) : '<span></span>') + '</div>';
+      });
+      if (!list.length) body += '<div class="empty">남은 할 일이 없어요</div>';
+      if (list.length > max) body += '<div class="empty" style="font-size:11px;padding:2px 0 0 22px">외 ' + (list.length - max) + '개 더 있음</div>';
+      body += '</div>';
+    });
+    el.innerHTML = '<h4>' + esc(T.title || '팔로우업') + '<small>' + total + '개 남음</small></h4>' + body;
+  }
+
   function render() {
     var now = new Date(), o = DATA.odyssey || {};
     var closed = now.getDay() === (o.closedWeekday == null ? 2 : o.closedWeekday);
@@ -1366,7 +1443,7 @@
     });
 
     var todos = (DATA.todos || []).map(function(x, i){ return { x: x, i: i }; })
-      .filter(function(o){ return !isDone(o.x) || JUST[o.x.text]; });
+      .filter(function(o){ return !trackOf(o.x) && (!isDone(o.x) || JUST[o.x.text]); });
     todos.sort(function(a, b){
       var da = isDone(a.x), db = isDone(b.x);
       if (da !== db) return da ? 1 : -1;
@@ -1395,6 +1472,7 @@
     h += '<div class="foot">' + esc(DATA.updatedAt) + ' 내용 업데이트 &nbsp;|&nbsp; <span id="chk">' + pad(la.getHours()) + ':' + pad(la.getMinutes()) + ':' + pad(la.getSeconds()) + '</span> 확인</div>';
     document.getElementById('sheet').innerHTML = h;
     renderNext();
+    renderTracks();
   }
 
 
