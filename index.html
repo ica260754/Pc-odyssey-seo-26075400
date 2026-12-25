@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>업무 대시보드 (폴드8)</title>
-<meta name="tplver" content="188c8d7a73">
+<meta name="tplver" content="803acea386">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -282,6 +282,18 @@
   .clock .sub { margin-top: 12px; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink-2); }
   /* 낮은 화면에서 시계가 세 번째 열과 겹치지 않게 */
 
+  /* ---------- 확인 필요 메일 박스 (직접 읽어야 하는 메일) ---------- */
+  .mails { padding: 20px 24px 14px; }
+  .mails h4 { margin-bottom: 8px; }
+  .mails .todo { grid-template-columns: 16px minmax(0, 1fr) auto; gap: 10px; padding: 5px 6px; }
+  .mails .todo + .todo { border-top: 1px solid #E8E8ED; border-radius: 0; }
+  .mails .check { width: 15px; height: 15px; border-width: 1.4px; }
+  .mails .check svg { width: 10px; height: 10px; }
+  .mails .todo .t { font-size: 12.5px; min-width: 0; }
+  .mails .todo .t div, .mails .todo .t small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mails .todo .t small { font-size: 11px; margin-top: 1px; }
+  .mails .chip { font-size: 11px; padding: 2px 7px; }
+
   /* ---------- 프로젝트 팔로우업 박스 (분류별 진행 단계 + 할 일) ---------- */
   .tracks { padding: 20px 24px 16px; }
   .col4 .tracks { margin-top: 24px; }
@@ -497,7 +509,7 @@
 <!-- 대시보드 데이터: Claude가 갱신합니다 -->
 <script id="data" type="application/json">
 {
-  "updatedAt": "2026-12-25 16:42",
+  "updatedAt": "2026-12-25 16:48",
   "odyssey": {
     "title": "PARADISE ODYSSEY 2.0",
     "seasonEnd": "2027-03-01",
@@ -1394,6 +1406,38 @@
     if (window.renderCal) renderCal();
   }
 
+  // ---------- 확인 필요 메일 박스 ----------
+  function mailKey(m) { return 'mail:' + m.at + '|' + m.subject; }
+  function mailDone(m) {
+    if (m.done) return true;
+    try { return localStorage.getItem(mailKey(m)) === '1'; } catch (e) { return false; }
+  }
+  function toggleMail(i) {
+    var m = DATA.mails[i], k = mailKey(m), next = !mailDone(m);
+    try { localStorage.setItem(k, next ? '1' : '0'); } catch (e) { m.done = next; }
+    if (next) { JUST[k] = 1; setTimeout(function(){ delete JUST[k]; renderMails(); }, 2500); } else delete JUST[k];
+    renderMails();
+  }
+  function renderMails(lim) {
+    var el = document.getElementById('mails'), max = lim || 7; if (!el) return;
+    el.style.display = DATA.mails ? '' : 'none';
+    var list = (DATA.mails || []).map(function(m, i){ return { m: m, i: i }; })
+      .filter(function(o){ return !mailDone(o.m) || JUST[mailKey(o.m)]; });
+    list.sort(function(a, b){ return (a.m.due || '9999').localeCompare(b.m.due || '9999') || b.m.at.localeCompare(a.m.at); });
+    var n = list.filter(function(o){ return !mailDone(o.m); }).length;
+    var h = '<h4>확인 필요 메일<small>' + n + '통 남음</small></h4>';
+    if (!list.length) h += '<div class="empty">직접 확인할 메일이 없어요</div>';
+    list.slice(0, max).forEach(function(o){
+      var m = o.m, d = mailDone(m), p = m.at.split(' '), q = p[0].split('-');
+      h += '<div class="todo' + (d ? ' done' : '') + '" role="checkbox" tabindex="0" aria-checked="' + d + '" title="' + esc(m.subject) + '" onclick="toggleMail(' + o.i + ')" onkeydown="if(event.key===\' \'||event.key===\'Enter\'){event.preventDefault();toggleMail(' + o.i + ')}">' +
+        '<span class="check">' + CHECK + '</span><div class="t"><div>' + esc(m.subject.replace(/^((\[대용량첨부\]|FW:|RE:|Re:|Fwd:)\s*)+/, '')) + '</div><small>' + esc(m.from) + ', ' + (+q[1]) + '/' + (+q[2]) + ' ' + esc(p[1] || '') + (m.why ? ' | ' + esc(m.why) : '') + '</small></div>' +
+        (m.due && !d ? chip(diff(m.due)) : '<span></span>') + '</div>';
+    });
+    if (list.length > max) h += '<div class="empty" style="font-size:11.5px;padding:4px 0 0 26px">외 ' + (list.length - max) + '통 더 있음</div>';
+    el.innerHTML = h;
+    if (max > 3 && el.parentNode.offsetTop + el.offsetTop + el.offsetHeight > 1100) renderMails(max - 1);   // 화면 아래로 넘치면 줄인다
+  }
+
   // ---------- 프로젝트 팔로우업 박스 ----------
   // 할 일 문구가 "[분류]"로 시작하고 그 분류가 tracks 에 있으면, 할 일 목록 대신 이 박스에 표시
   var STAGES = ['요청', '검토', '확정', '발주', '입고'];
@@ -1485,6 +1529,7 @@
     document.getElementById('sheet').innerHTML = h;
     renderNext();
     renderTracks();
+    renderMails();
   }
 
 
@@ -1705,13 +1750,14 @@
   renderBrief();
   renderCountdown();
   renderRef();
+  renderMails();
   renderCal();
   tick();
   renderRings();
   if (FIRST_VIEW) { requestAnimationFrame(function(){ requestAnimationFrame(renderRings); }); }
   else { document.querySelectorAll('.rings .arc').forEach(function(a){ a.style.transition = 'none'; }); renderRings(); requestAnimationFrame(function(){ document.querySelectorAll('.rings .arc').forEach(function(a){ a.style.transition = ''; }); }); }
   setInterval(renderRings, 60000);
-  setInterval(function(){ renderCountdown(); renderRef(); renderCal(); }, 600000);
+  setInterval(function(){ renderCountdown(); renderRef(); renderMails(); renderCal(); }, 600000);
   // 자체 새로고침 (5초): 파일을 가볍게 읽어 데이터가 바뀌었을 때만 화면을 다시 불러온다.
   // 파일 읽기가 막힌 환경이면 5초마다 통째로 다시 불러온다.
   var CURRENT = document.getElementById('data').textContent.trim();
