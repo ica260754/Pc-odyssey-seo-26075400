@@ -3,6 +3,7 @@ package com.pcity.dashwall;
 import android.app.Presentation;
 import android.app.WallpaperManager;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
@@ -23,13 +24,28 @@ import android.webkit.WebViewClient;
 public class DashWallpaperService extends WallpaperService {
     static final String DASH_URL = "https://ica260754.github.io/Pc-odyssey-seo-26075400/";
     static final String DASH_HOST = "ica260754.github.io";
+    /** 보기 설정 저장소. "tracks" = 접은 화면에서 시계 + 팔로우업만, "all" = 세 페이지 순환 */
+    static final String PREFS = "dashwall";
+    static final String KEY_VIEW = "view";
+
+    /** 접은 화면(커버)에서만 팔로우업 페이지를 고정하는 스크립트. 펼친 화면과 PC 화면은 그대로 둔다. */
+    static String viewScript(String view) {
+        return "(function(v){var s=document.getElementById('pcity-view');"
+            + "if(v!=='tracks'){if(s)s.remove();return;}"
+            + "if(!s){s=document.createElement('style');s.id='pcity-view';(document.head||document.documentElement).appendChild(s);}"
+            + "s.textContent='body.cover .page{opacity:0!important;pointer-events:none}"
+            + "body.cover .page.p3{opacity:1!important;pointer-events:auto}"
+            + "body.cover #dots{display:none!important}';"
+            + "})('" + ("tracks".equals(view) ? "tracks" : "all") + "')";
+    }
 
     @Override
     public Engine onCreateEngine() {
         return new DashEngine();
     }
 
-    class DashEngine extends Engine {
+    class DashEngine extends Engine implements SharedPreferences.OnSharedPreferenceChangeListener {
+        private SharedPreferences prefs;
         private VirtualDisplay display;
         private Presentation presentation;
         private WebView web;
@@ -40,6 +56,8 @@ public class DashWallpaperService extends WallpaperService {
             int dpi = getResources().getDisplayMetrics().densityDpi;
             Surface surface = holder.getSurface();
             if (display == null) {
+                prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+                prefs.registerOnSharedPreferenceChangeListener(this);
                 DisplayManager dm = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
                 display = dm.createVirtualDisplay("pcity-dashwall", width, height, dpi, surface, 0);
                 presentation = new Presentation(DashWallpaperService.this, display.getDisplay());
@@ -59,6 +77,11 @@ public class DashWallpaperService extends WallpaperService {
                         // 대시보드 주소 밖으로는 이동하지 않는다
                         return !DASH_HOST.equals(r.getUrl().getHost());
                     }
+
+                    @Override
+                    public void onPageFinished(WebView v, String url) {
+                        applyView(); // 페이지가 새로 불러와질 때마다 보기 설정을 다시 적용
+                    }
                 });
                 presentation.setContentView(web);
                 presentation.show();
@@ -68,6 +91,16 @@ public class DashWallpaperService extends WallpaperService {
                 display.setSurface(surface);
                 display.resize(width, height, dpi);
             }
+        }
+
+        private void applyView() {
+            if (web == null || prefs == null) return;
+            web.evaluateJavascript(viewScript(prefs.getString(KEY_VIEW, "tracks")), null);
+        }
+
+        @Override
+        public void onSharedPreferenceChanged(SharedPreferences p, String key) {
+            if (KEY_VIEW.equals(key)) applyView(); // 앱에서 보기를 바꾸면 바로 반영
         }
 
         @Override
@@ -100,6 +133,7 @@ public class DashWallpaperService extends WallpaperService {
         }
 
         private void release() {
+            if (prefs != null) { prefs.unregisterOnSharedPreferenceChangeListener(this); prefs = null; }
             if (web != null) { web.destroy(); web = null; }
             if (presentation != null) { presentation.dismiss(); presentation = null; }
             if (display != null) { display.release(); display = null; }
