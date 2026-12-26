@@ -35,7 +35,9 @@ public class DashWallpaperService extends WallpaperService {
             + "if(!s){s=document.createElement('style');s.id='pcity-view';(document.head||document.documentElement).appendChild(s);}"
             + "s.textContent='body.cover .page{opacity:0!important;pointer-events:none}"
             + "body.cover .page.p3{opacity:1!important;pointer-events:auto}"
-            + "body.cover #dots{display:none!important}';"
+            + "body.cover #dots{display:none!important}"
+            // 시계를 키우고 내용을 아래로 내려 하단 여백을 줄인다
+            + "body.cover .m{padding:40px 14px 18px!important;gap:12px!important}body.cover .m .clock{padding:0 6px!important}body.cover .m .clock .time{font-size:62px!important}body.cover .m .clock .sub{font-size:16px!important;margin-top:10px!important}body.cover .p3{gap:0!important}body.cover .p3 .tracks{flex:1 1 auto!important;display:flex!important;flex-direction:column!important;justify-content:space-between!important;padding:18px 18px 14px!important}body.cover .p3 .tk{margin-top:10px!important}';"
             + "})('" + ("tracks".equals(view) ? "tracks" : "all") + "')";
     }
 
